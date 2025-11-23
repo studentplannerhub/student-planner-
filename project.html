@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Student Planner - واجهة متقدمة</title>
+  <style>
+    :root{
+      --bg:#f5f7ff; --card:#ffffff; --accent:#4f46e5; --accent-2:#7c9cff; --muted:#6b7280; --danger:#ef4444;
+      --glass: rgba(255,255,255,0.65);
+      --shadow: 0 10px 30px rgba(11,20,60,0.08);
+      --radius:14px; --text:#071024;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, 'Noto Sans Arabic', sans-serif;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:linear-gradient(180deg,#eef2ff 0%,var(--bg) 100%);color:var(--text);direction:rtl}
+
+    /* Container */
+    .app{max-width:1200px;margin:28px auto;padding:22px}
+    .shell{display:grid;grid-template-columns:280px 1fr;gap:22px}
+
+    /* Sidebar */
+    .sidebar{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;height:calc(100vh - 96px);position:sticky;top:28px}
+    .brand{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+    .logo{width:52px;height:52px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;color:white;font-weight:800;font-size:18px}
+    .brand h1{font-size:18px;margin:0}
+    .nav{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+    .nav button{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:10px;border-radius:10px;border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:15px}
+    .nav button.active{background:linear-gradient(90deg,rgba(79,70,229,0.08),rgba(124,156,255,0.04));color:var(--accent);font-weight:700}
+
+    .small{font-size:13px;color:var(--muted)}
+
+    /* Main */
+    .main{display:flex;flex-direction:column;gap:18px}
+    .topbar{display:flex;justify-content:space-between;align-items:center}
+    .search{flex:1;margin-left:16px}
+    .card{background:var(--card);border-radius:12px;padding:16px;box-shadow:var(--shadow)}
+
+    /* Dashboard */
+    .grid{display:grid;grid-template-columns:1fr 340px;gap:18px}
+    .overview{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    .stat{padding:14px;border-radius:10px;background:linear-gradient(180deg,#fff,#fbfdff);box-shadow:0 6px 20px rgba(11,20,60,0.03)}
+
+    .task-list{display:flex;flex-direction:column;gap:10px}
+    .task{display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:10px;background:var(--glass);border:1px solid rgba(11,20,60,0.03)}
+    .btn{padding:10px 14px;border-radius:12px;border:0;background:var(--accent);color:white;cursor:pointer}
+    .btn.ghost{background:transparent;color:var(--accent);border:1px solid rgba(79,70,229,0.12)}
+
+    /* Forms */
+    .field{display:flex;flex-direction:column;margin-bottom:10px}
+    input,select,textarea{padding:10px;border-radius:10px;border:1px solid #e6e9f2}
+
+    /* Schedule */
+    .schedule{display:flex;flex-direction:column;gap:8px}
+    .class-item{display:flex;justify-content:space-between;padding:12px;border-radius:10px;background:linear-gradient(90deg,#fff,#f8fbff)}
+
+    /* Calendar mini */
+    .calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+    .cal-day{padding:10px;border-radius:10px;background:linear-gradient(180deg,#fff,#fbfdff);min-height:72px}
+    .cal-day.today{outline:3px solid rgba(79,70,229,0.08)}
+
+    /* Notes */
+    .note{padding:12px;border-radius:10px;background:linear-gradient(180deg,#fff,#fffaf5);}
+
+    footer{margin-top:10px;text-align:center;color:var(--muted);font-size:13px}
+
+    /* Responsive */
+    @media (max-width:980px){.shell{grid-template-columns:1fr} .sidebar{position:static;height:auto} .grid{grid-template-columns:1fr} }
+
+    /* Dark mode */
+    .dark{--bg:#0b1220;--card:#071024;--accent:#7c9cff;--accent-2:#4f46e5;--muted:#9aa4bf;--text:#e6eefb;}
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="logo">SP</div>
+          <div>
+            <h1>Student Planner</h1>
+            <div class="small">تنظيم الوقت للطلاب</div>
+          </div>
+        </div>
+
+        <div class="nav" role="navigation">
+          <button class="nav-btn active" data-view="dashboard">الرئيسية</button>
+          <button class="nav-btn" data-view="tasks">المهام</button>
+          <button class="nav-btn" data-view="schedule">الجدول</button>
+          <button class="nav-btn" data-view="calendar">التقويم</button>
+          <button class="nav-btn" data-view="courses">المواد</button>
+          <button class="nav-btn" data-view="notes">الملاحظات</button>
+          <button class="nav-btn" data-view="profile">الملف</button>
+        </div>
+
+        <div style="margin-top:18px;display:flex;flex-direction:column;gap:8px">
+          <button id="toggle-theme" class="btn ghost">تبديل النمط</button>
+          <button id="export-data" class="btn ghost">تصدير البيانات</button>
+        </div>
+
+        <div style="margin-top:18px" class="small">© 2025 Student Planner • عرض جامعي</div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div style="display:flex;align-items:center">
+            <h2 id="page-title">لوحة التحكم</h2>
+            <div class="search">
+              <input id="global-search" placeholder="ابحث عن مهمة، مادة أو ملاحظة..." style="width:420px;padding:10px;border-radius:10px;border:1px solid #e6e9f2" />
+            </div>
+          </div>
+          <div class="row">
+            <button class="btn" id="add-task">+ إضافة مهمة</button>
+            <div style="width:12px"></div>
+            <div class="pill" style="padding:10px;border-radius:10px;background:rgba(11,20,60,0.04)">مرحباً، الطالب</div>
+          </div>
+        </header>
+
+        <!-- views -->
+        <section id="dashboard" class="view">
+          <div class="grid">
+            <div>
+              <div class="card">
+                <div class="overview">
+                  <div class="stat">
+                    <div class="small">المهام النشطة</div>
+                    <h3 id="stat-tasks">0</h3>
+                    <div class="small muted">المهام غير المكتملة</div>
+                  </div>
+                  <div class="stat">
+                    <div class="small">المواد</div>
+                    <h3 id="stat-courses">0</h3>
+                    <div class="small muted">المواد المسجلة</div>
+                  </div>
+                  <div class="stat">
+                    <div class="small">نسبة الإنجاز</div>
+                    <h3 id="stat-progress">0%</h3>
+                    <div class="small muted">معدل إنجاز المهام</div>
+                  </div>
+                </div>
+
+                <hr style="margin:14px 0" />
+
+                <h3>مهام قريبة</h3>
+                <div id="today-tasks" class="task-list" style="margin-top:10px"></div>
+
+              </div>
+
+              <div style="height:14px"></div>
+
+              <div class="card">
+                <h3>ملاحظات سريعة</h3>
+                <div id="quick-notes" style="margin-top:10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px"></div>
+              </div>
+            </div>
+
+            <aside>
+              <div class="card">
+                <h4>الجدول الأسبوعي</h4>
+                <div id="week-schedule" style="margin-top:10px"></div>
+              </div>
+
+              <div style="height:12px"></div>
+
+              <div class="card">
+                <h4>التقويم المصغّر</h4>
+                <div class="calendar" id="mini-calendar" style="margin-top:10px"></div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <section id="tasks" class="view" style="display:none">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <h3>المهام</h3>
+              <div class="small muted">يمكنك إضافة وتحرير وحذف المهام</div>
+            </div>
+            <div id="tasks-container" style="margin-top:12px;display:grid;grid-template-columns:1fr;gap:10px"></div>
+          </div>
+        </section>
+
+        <section id="schedule" class="view" style="display:none">
+          <div class="card">
+            <h3>الجدول</h3>
+            <div style="display:flex;gap:12px;margin-top:12px">
+              <div style="flex:1">
+                <div id="schedule-container"></div>
+              </div>
+              <div style="width:260px">
+                <h4>أضف محاضرة</h4>
+                <div class="field"><label>المادة</label><input id="new-class-course" placeholder="مثال: Math 101" /></div>
+                <div style="display:flex;gap:8px"><div class="field" style="flex:1"><label>يوم</label><select id="new-class-day"><option value="Mon">الإثنين</option><option value="Tue">الثلاثاء</option><option value="Wed">الأربعاء</option><option value="Thu">الخميس</option><option value="Fri">الجمعة</option><option value="Sat">السبت</option><option value="Sun">الأحد</option></select></div>
+                <div class="field" style="width:120px"><label>من</label><input id="new-class-from" type="time" /></div></div>
+                <div style="display:flex;gap:8px;margin-top:8px"><div class="field" style="width:120px"><label>إلى</label><input id="new-class-to" type="time"/></div><button class="btn" id="add-class">إضافة</button></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="calendar" class="view" style="display:none">
+          <div class="card">
+            <h3>التقويم الكامل</h3>
+            <div id="full-calendar" style="margin-top:12px">سيعرض هنا قائمة الأحداث والاختبارات.</div>
+          </div>
+        </section>
+
+        <section id="courses" class="view" style="display:none">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <h3>المواد</h3>
+              <button class="btn ghost" id="add-course">+ إضافة مادة</button>
+            </div>
+            <div id="courses-list" style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px"></div>
+          </div>
+        </section>
+
+        <section id="notes" class="view" style="display:none">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <h3>الملاحظات</h3>
+              <button class="btn ghost" id="new-note">+ ملاحظة جديدة</button>
+            </div>
+            <div id="notes-list" style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px"></div>
+          </div>
+        </section>
+
+        <section id="profile" class="view" style="display:none">
+          <div class="card">
+            <h3>الملف الشخصي</h3>
+            <div style="margin-top:12px;display:grid;grid-template-columns:1fr 240px;gap:12px;align-items:start">
+              <div>
+                <div class="field"><label>الاسم</label><input id="profile-name" /></div>
+                <div class="field"><label>البريد الإلكتروني</label><input id="profile-email" /></div>
+                <div class="field"><label>الجامعة / القسم</label><input id="profile-univ" /></div>
+                <div style="display:flex;gap:8px"><button class="btn" id="save-profile">حفظ</button><button class="btn ghost" id="logout">تسجيل الخروج</button></div>
+              </div>
+              <div>
+                <div style="text-align:center">
+                  <div style="width:120px;height:120px;margin:0 auto;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;color:white;font-size:28px;font-weight:700">SP</div>
+                  <div class="small" style="margin-top:8px">تعديل الصورة (قريباً)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <footer>واجهة عرض جامعي • تعمل محليًا باستخدام localStorage</footer>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal for login -->
+  <div id="auth-modal" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(2,6,23,0.45)">
+    <div style="width:420px;background:var(--card);padding:18px;border-radius:12px;box-shadow:var(--shadow)">
+      <h3 id="auth-title">تسجيل دخول مؤقت</h3>
+      <div class="field"><label>البريد</label><input id="auth-email" type="email" placeholder="user@example.com"/></div>
+      <div class="field"><label>الاسم</label><input id="auth-name" placeholder="اسمك"/></div>
+      <div style="display:flex;gap:8px"><button class="btn" id="auth-save">ابدأ</button><button class="btn ghost" id="auth-guest">دخول كزائر</button></div>
+      <div class="small muted" style="margin-top:10px">البيانات تحفظ محلياً للعرض فقط (LocalStorage)</div>
+    </div>
+  </div>
+
+  <script>
+    // App logic: enhanced features added
+    const VIEWS = ['dashboard','tasks','schedule','calendar','courses','notes','profile'];
+    const navBtns = document.querySelectorAll('.nav-btn');
+    const views = {}; VIEWS.forEach(v=>views[v]=document.getElementById(v));
+    const title = document.getElementById('page-title');
+
+    navBtns.forEach(b=>b.addEventListener('click',()=>{
+      document.querySelector('.nav-btn.active').classList.remove('active');
+      b.classList.add('active');
+      showView(b.dataset.view);
+    }));
+
+    function showView(view){
+      VIEWS.forEach(v=>views[v].style.display = (v===view)?'block':'none');
+      const map = {dashboard:'لوحة التحكم',tasks:'المهام',schedule:'الجدول',calendar:'التقويم',notes:'الملاحظات',courses:'المواد',profile:'الملف'};
+      title.textContent = map[view]||'Student Planner';
+      renderAll();
+    }
+
+    // Storage helpers
+    function loadData(){ return JSON.parse(localStorage.getItem('sp_data_v2')||'{}'); }
+    function saveData(d){ localStorage.setItem('sp_data_v2',JSON.stringify(d)); }
+
+    // Authentication (simple, client-side only)
+    function ensureAuth(){ const profile = JSON.parse(localStorage.getItem('sp_profile')||'null'); if(!profile){ document.getElementById('auth-modal').style.display='flex'; } else { document.getElementById('auth-modal').style.display='none'; document.getElementById('profile-name').value = profile.name||''; document.getElementById('profile-email').value = profile.email||''; document.getElementById('profile-univ').value = profile.univ||''; }}
+    document.getElementById('auth-save').addEventListener('click',()=>{ const email = document.getElementById('auth-email').value.trim(); const name = document.getElementById('auth-name').value.trim()||'طالب'; if(!email){ alert('ادخل البريد'); return; } localStorage.setItem('sp_profile',JSON.stringify({email,name})); document.getElementById('auth-modal').style.display='none'; ensureSeed(); renderAll(); });
+    document.getElementById('auth-guest').addEventListener('click',()=>{ localStorage.setItem('sp_profile',JSON.stringify({email:'guest@local',name:'زائر'})); document.getElementById('auth-modal').style.display='none'; ensureSeed(); renderAll(); });
+
+    // Theme
+    document.getElementById('toggle-theme').addEventListener('click',()=>{ document.getElementById('app').classList.toggle('dark'); });
+
+    // Export
+    document.getElementById('export-data').addEventListener('click',()=>{ const d = loadData(); const blob = new Blob([JSON.stringify(d, null, 2)], {type:'application/json'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download='student-planner-data.json'; a.click(); URL.revokeObjectURL(url); });
+
+    // Seed data
+    function ensureSeed(){ const d = loadData(); if(!d.tasks){ d.tasks = [ {id:1,title:'واجب رياضيات',desc:'حل مسائل الفصل 2',course:'Math 101',date: new Date().toISOString().slice(0,10),time:'16:00',priority:'high',done:false}, {id:2,title:'مراجعة فيزياء',desc:'مراجعة الفصل 1',course:'Physics',date: new Date().toISOString().slice(0,10),time:'18:00',priority:'medium',done:false} ]; d.courses = [ {id:1,name:'Math 101'}, {id:2,name:'Physics'}, {id:3,name:'Programming'} ]; d.schedule = [ {id:1,course:'Math 101',day:'Mon',from:'08:00',to:'09:30'}, {id:2,course:'Physics',day:'Wed',from:'10:00',to:'11:30'} ]; d.notes = [{id:1,text:'خطة مذاكرة الأسبوع: 2 ساعة يومياً'}]; saveData(d); }
+    }
+
+    // Renderers
+    function renderAll(){ renderDashboard(); renderTasks(); renderCourses(); renderSchedule(); renderCalendar(); renderNotes(); renderProfile(); }
+
+    function renderDashboard(){ const d = loadData(); const tasks = d.tasks||[]; const courses = d.courses||[]; document.getElementById('stat-tasks').textContent = tasks.filter(t=>!t.done).length; document.getElementById('stat-courses').textContent = courses.length; document.getElementById('stat-progress').textContent = calcProgress() + '%';
+      const today = new Date().toISOString().slice(0,10); const todayTasks = tasks.filter(t=>t.date===today && !t.done); const list = document.getElementById('today-tasks'); list.innerHTML=''; if(todayTasks.length===0) list.innerHTML = '<div class="small muted">لا توجد مهام اليوم.</div>';
+      todayTasks.forEach(t=>{ const el = document.createElement('div'); el.className='task'; el.innerHTML = `<div style="flex:1"><strong>${t.title}</strong><div class='small muted'>${t.course} • ${t.time} • ${t.date}</div></div><div class='row'><button class='btn ghost' onclick='toggleDone(${t.id})'>تم</button></div>`; list.appendChild(el); });
+
+      // quick notes
+      const qn = document.getElementById('quick-notes'); qn.innerHTML=''; (d.notes||[]).slice(0,4).forEach(n=>{ const card = document.createElement('div'); card.className='note'; card.innerHTML=`<div style="font-weight:700">${n.text.slice(0,40)}${n.text.length>40?'...':''}</div><div class='small muted' style='margin-top:6px'>ملاحظة</div>`; qn.appendChild(card); });
+
+      // mini calendar (7 days)
+      const mini = document.getElementById('mini-calendar'); mini.innerHTML=''; const base = new Date(); for(let i=0;i<7;i++){ const dday = new Date(base); dday.setDate(base.getDate()+i); const day = document.createElement('div'); day.className='cal-day'; if(i===0) day.classList.add('today'); day.innerHTML = `<div class='small muted'>${dday.toLocaleDateString('ar-EG',{weekday:'short'})}</div><div style='font-weight:700'>${dday.getDate()}</div>`; mini.appendChild(day); }
+    }
+
+    function renderTasks(){ const d = loadData(); const container = document.getElementById('tasks-container'); container.innerHTML=''; (d.tasks||[]).forEach(t=>{ const box = document.createElement('div'); box.className='card'; box.innerHTML = `<div style='display:flex;justify-content:space-between;align-items:center'><div><strong>${t.title}</strong><div class='small muted'>${t.course} • ${t.date} ${t.time} • ${t.priority}</div></div><div class='row'><button class='btn ghost' onclick='startEdit(${t.id})'>تعديل</button><button class='btn' onclick='toggleDone(${t.id})'>${t.done? 'إلغاء' : 'إنهاء'}</button></div></div><div style='margin-top:8px' class='small'>${t.desc||''}</div>`; container.appendChild(box); }); }
+
+    function renderCourses(){ const d=loadData(); const el = document.getElementById('courses-list'); el.innerHTML=''; (d.courses||[]).forEach(c=>{ const card=document.createElement('div'); card.className='card'; card.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><div><strong>${c.name}</strong><div class='small muted'>مادة</div></div><div><button class='btn ghost' onclick='removeCourse(${c.id})'>حذف</button></div></div>`; el.appendChild(card); }); }
+
+    function renderSchedule(){ const d = loadData(); const el = document.getElementById('schedule-container'); el.innerHTML=''; const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']; const table = document.createElement('div'); table.style.display='grid'; table.style.gridTemplateColumns='repeat(1,1fr)'; (d.schedule||[]).forEach(s=>{ const it = document.createElement('div'); it.className='class-item'; it.innerHTML = `<div><strong>${s.course}</strong><div class='small muted'>${s.day} • ${s.from} - ${s.to}</div></div><div><button class='btn ghost' onclick='removeSchedule(${s.id})'>حذف</button></div>`; table.appendChild(it); }); el.appendChild(table); }
+
+    function renderCalendar(){ const el = document.getElementById('full-calendar'); const d = loadData(); el.innerHTML=''; const list = document.createElement('div'); (d.tasks||[]).concat(d.schedule||[]).forEach(item=>{ const row = document.createElement('div'); row.className='card'; if(item.date){ row.innerHTML = `<div style="display:flex;justify-content:space-between"><div><strong>${item.title}</strong><div class='small muted'>${item.course} • ${item.date} ${item.time}</div></div></div>`; } else { row.innerHTML = `<div style="display:flex;justify-content:space-between"><div><strong>${item.course||item.title}</strong><div class='small muted'>${item.day||''} ${item.from? '• ' + item.from + ' - ' + item.to : ''}</div></div></div>`; } list.appendChild(row); }); el.appendChild(list);
+    }
+
+    function renderNotes(){ const d = loadData(); const el = document.getElementById('notes-list'); el.innerHTML=''; (d.notes||[]).forEach(n=>{ const card = document.createElement('div'); card.className='note'; card.innerHTML = `<div>${n.text}</div><div style='margin-top:8px' class='small muted'>ملاحظة</div>`; el.appendChild(card); }); }
+
+    function renderProfile(){ const p = JSON.parse(localStorage.getItem('sp_profile')||'null'); if(p){ document.getElementById('profile-name').value = p.name||''; document.getElementById('profile-email').value = p.email||''; document.getElementById('profile-univ').value = p.univ||''; } }
+
+    function calcProgress(){ const d=loadData(); const tasks=d.tasks||[]; if(tasks.length===0) return 0; const done = tasks.filter(t=>t.done).length; return Math.round((done/tasks.length)*100); }
+
+    // Actions
+    document.getElementById('add-task').addEventListener('click',()=>openTaskModal());
+
+    // Simple modal implementation for adding tasks (prompt-based for simplicity in this single-file demo)
+    function openTaskModal(editId){ const title = prompt('عنوان المهمة:'); if(!title) return; const desc = prompt('وصف مختصر:')||''; const course = prompt('المادة (مثال: Math 101):')||'عام'; const date = prompt('التاريخ (YYYY-MM-DD):', new Date().toISOString().slice(0,10)) || new Date().toISOString().slice(0,10); const time = prompt('الوقت (HH:MM):','16:00') || ''; const priority = prompt('الأولوية (low,medium,high):','medium'); const d=loadData(); d.tasks = d.tasks||[]; const id = Date.now(); d.tasks.push({id,title,desc,course,date,time,priority,done:false}); if(!d.courses) d.courses=[]; if(course && !d.courses.find(c=>c.name===course)) d.courses.push({id:Date.now()+2,name:course}); saveData(d); renderAll(); alert('تمت إضافة المهمة'); }
+
+    window.toggleDone = function(id){ const d=loadData(); d.tasks = d.tasks.map(t=> t.id===id?({...t,done:!t.done}):t); saveData(d); renderAll(); }
+    window.startEdit = function(id){ const d=loadData(); const t = (d.tasks||[]).find(x=>x.id===id); if(!t) return alert('غير موجود'); const title = prompt('عنوان المهمة:', t.title) || t.title; t.title = title; saveData(d); renderAll(); }
+
+    document.getElementById('new-note').addEventListener('click',()=>{ const text = prompt('اكتب الملاحظة:'); if(!text) return; const d=loadData(); d.notes = d.notes||[]; d.notes.push({id:Date.now(),text}); saveData(d); renderNotes(); alert('تمت إضافة الملاحظة');});
+
+    // Courses
+    document.getElementById('add-course').addEventListener('click',()=>{ const name = prompt('اسم المادة:'); if(!name) return; const d=loadData(); d.courses = d.courses||[]; d.courses.push({id:Date.now(),name}); saveData(d); renderCourses(); alert('تمت إضافة المادة'); });
+    window.removeCourse = function(id){ const d=loadData(); d.courses = (d.courses||[]).filter(c=>c.id!==id); saveData(d); renderCourses(); }
+
+    // Schedule add
+    document.getElementById('add-class').addEventListener('click',()=>{ const course = document.getElementById('new-class-course').value.trim(); const day = document.getElementById('new-class-day').value; const from = document.getElementById('new-class-from').value; const to = document.getElementById('new-class-to').value; if(!course||!from||!to) return alert('اكمل الحقول'); const d=loadData(); d.schedule = d.schedule||[]; d.schedule.push({id:Date.now(),course,day,from,to}); if(!d.courses) d.courses=[]; if(!d.courses.find(c=>c.name===course)) d.courses.push({id:Date.now()+1,name:course}); saveData(d); renderAll(); alert('تمت إضافة المحاضرة'); });
+    window.removeSchedule = function(id){ const d=loadData(); d.schedule = (d.schedule||[]).filter(s=>s.id!==id); saveData(d); renderSchedule(); }
+
+    // Profile
+    document.getElementById('save-profile').addEventListener('click',()=>{ const name = document.getElementById('profile-name').value.trim(); const email = document.getElementById('profile-email').value.trim(); const univ = document.getElementById('profile-univ').value.trim(); localStorage.setItem('sp_profile',JSON.stringify({name,email,univ})); alert('تم حفظ الملف'); });
+    document.getElementById('logout').addEventListener('click',()=>{ localStorage.removeItem('sp_profile'); location.reload(); });
+
+    // Remove all (not exposed in UI) helper for testing
+    window._reset = function(){ localStorage.removeItem('sp_data_v2'); localStorage.removeItem('sp_profile'); location.reload(); }
+
+    // Init
+    ensureAuth(); ensureSeed(); renderAll();
+  </script>
+</body>
+</html>
